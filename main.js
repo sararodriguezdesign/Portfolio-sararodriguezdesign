@@ -35,6 +35,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
     // 2. PORTFOLIO DYNAMIC GALLERY & FILTERING
     // ==========================================
+    // Series de mockups: 'serie' crea una entrada por cada imagen de una carpeta
+    const serie = (idInicial, title, category, ruta, nombres) => nombres.map((nombre, i) => (
+        { id: idInicial + i, title, category, img: `${ruta}-${nombre}.jpg` }
+    ));
+    const vistasWeb = [
+        '12-responsive', '01-portatil-foto', '02-portatil', '03-portatil-frontal', '04-portatil-detalle',
+        '05-monitor', '06-monitor-perspectiva', '07-movil', '08-moviles-trio', '09-moviles-mosaico',
+        '10-tablet-movil', '11-tablets', '13-paginas'
+    ];
+    const vistasCartel = ['01-marco', '02-colgado', '03-atril', '04-caballete', '05-detalle'];
+
     const galleryData = [
         // --- ILUSTRACIONES ---
         { id: 1, title: 'Ilustración pareja', category: 'ilustraciones', img: 'IMG/Ilustracion/Ilustracion1.jpg' },
@@ -62,6 +73,12 @@ document.addEventListener("DOMContentLoaded", () => {
         { id: 32, title: 'Cartel Evento', category: 'carteleria', img: 'IMG/Editorial/Carteleria/Cartel3.jpg' },
         { id: 33, title: 'Cartelera Cine', category: 'carteleria', img: 'IMG/Editorial/Carteleria/Cartel4.jpg' },
         { id: 34, title: 'Cartel Diseño', category: 'carteleria', img: 'IMG/Editorial/Carteleria/Cartel5.jpg' },
+        ...serie(400, 'Carteles comunidad WhatsApp', 'carteleria', 'IMG/Editorial/Carteleria/Comunidad_WhatsApp/carteles',
+            ['01-marcos', '02-pinzas', '03-abanico', '04-mosaico', '05-calle']),
+        ...serie(410, 'Cartel WhatsApp Itxaspe', 'carteleria', 'IMG/Editorial/Carteleria/Comunidad_WhatsApp/cartel-itxaspe',
+            [...vistasCartel, '06-movil']),
+        ...serie(420, 'Cartel WhatsApp Pescadería Itxaso', 'carteleria', 'IMG/Editorial/Carteleria/Comunidad_WhatsApp/cartel-itxaso', vistasCartel),
+        ...serie(430, 'Cartel WhatsApp Frutería Toñi', 'carteleria', 'IMG/Editorial/Carteleria/Comunidad_WhatsApp/cartel-toni', vistasCartel),
 
         // --- LOGOTIPOS ---
         { id: 40, title: 'Logotipo Corporativo 1', category: 'logotipos', img: 'IMG/Branding/Logotipos/Logotipo1.jpg' },
@@ -71,6 +88,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // --- WEB ---
         { id: 50, title: 'Web Artegur', category: 'web', img: 'IMG/Digital/P_gina_Web_Artegur.jpeg' },
+        ...serie(500, 'Web Itxaspe', 'web', 'IMG/Digital/Web/Itxaspe/itxaspe', vistasWeb),
+        ...serie(520, 'Web SUAL Mantenimiento', 'web', 'IMG/Digital/Web/Sual/sual', vistasWeb),
+        { id: 540, title: 'Vídeo Web Liora Spa', category: 'web', video: 'IMG/Digital/Web/Liora/liora-video.mp4', img: 'IMG/Digital/Web/Liora/liora-video-poster.jpg' },
+        ...serie(541, 'Web Liora Spa', 'web', 'IMG/Digital/Web/Liora/liora', vistasWeb),
+        { id: 560, title: 'Vídeo Escape Room GRC VI', category: 'web', video: 'IMG/Digital/Web/Reto_2026/reto-video.mp4', img: 'IMG/Digital/Web/Reto_2026/reto-video-poster.jpg' },
+        ...serie(561, 'Web Escape Room GRC VI', 'web', 'IMG/Digital/Web/Reto_2026/reto', vistasWeb),
 
         // --- REDES SOCIALES ---
         { id: 60, title: 'Feed Instagram Artegur', category: 'redes', img: 'IMG/Digital/Redes_Sociales/Mock_up_instagram_Artegur.jpg' },
@@ -88,6 +111,20 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     const galleryContainers = document.querySelectorAll('.gallery-render-target');
     const filterBtns = document.querySelectorAll('.filter-btn');
+
+    // Los vídeos solo se cargan y reproducen mientras están a la vista
+    const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const videoObserver = new IntersectionObserver(entries => {
+        entries.forEach(({ target, isIntersecting }) => {
+            if (isIntersecting) target.play().catch(() => {});
+            else target.pause();
+        });
+    }, { threshold: 0.25 });
+    const activarVideos = () => {
+        videoObserver.disconnect();
+        if (sinMovimiento) return;
+        document.querySelectorAll('.gallery-item video').forEach(video => videoObserver.observe(video));
+    };
 
     // Función que construye el HTML agrupado para insertarlo en múltiples contenedores
     const renderGallery = (filter = 'all') => {
@@ -114,8 +151,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 return map[cat] || 'ph-image';
             };
 
-            const imgHTML = item.img
-                ? `<img src="${item.img}" alt="${item.title}">`
+            const imgHTML = item.video
+                ? `<video src="${item.video}" poster="${item.img}" aria-label="${item.title}" muted loop playsinline preload="none"></video>`
+                : item.img
+                ? `<img src="${item.img}" alt="${item.title}" loading="lazy" decoding="async">`
                 : `<div class="ph-placeholder"><i class="ph-thin ${getIcon(item.category)}"></i></div>`;
 
             finalHTML += `
@@ -133,6 +172,8 @@ document.addEventListener("DOMContentLoaded", () => {
         galleryContainers.forEach(container => {
             container.innerHTML = finalHTML;
         });
+
+        activarVideos();
     };
 
     // Inicializar visualización de la galería con "Todos"
